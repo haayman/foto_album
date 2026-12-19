@@ -222,9 +222,7 @@
           el,
           photos.map(({ url }) => `${url}=w${width}-h${height}`),
           (figure, i) => {
-            if ("omschrijving" in el.dataset && photos[i].id) {
-              return addCaption(figure, album, photos[i].id);
-            }
+            if (photos[i].id) return addCaption(figure, album, photos[i].id);
           }
         );
       } else {

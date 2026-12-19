@@ -14,9 +14,7 @@ add_action('wp_enqueue_scripts', function () {
 });
 
 // [foto_album link=https://photos.app.goo.gl/...]
-// [foto_album link=https://photos.app.goo.gl/... omschrijving]   met de omschrijvingen over de foto's
 function foto_album_shortcode($atts) {
-    $atts = (array) $atts;
     $args = shortcode_atts(['link' => ''], $atts);
     $link = html_entity_decode($args['link'], ENT_QUOTES); // de editor maakt van & soms &amp;
 
@@ -25,8 +23,7 @@ function foto_album_shortcode($atts) {
 
     return '<div class="foto-album" role="group" aria-label="Fotoalbum"'
         . ' data-link="' . esc_attr($link) . '"'
-        . ' data-token="' . esc_attr(foto_album_token($link)) . '"'
-        . (in_array('omschrijving', $atts, true) ? ' data-omschrijving' : '') . '>'
+        . ' data-token="' . esc_attr(foto_album_token($link)) . '">'
         . '<i class="foto-album__spinner fas fa-spinner fa-spin" style="font-size: 4em; margin:1em;" aria-hidden="true"></i>'
         . '<p class="foto-album__status" role="status"></p>' // schermlezers lezen voor wat slideshow.js hierin zet
         . '</div>';

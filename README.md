@@ -4,11 +4,11 @@ WordPress-plugin die gedeelde albums van Google Photos als slideshow op een
 pagina zet.
 
 ```
-[foto_album link=https://photos.app.goo.gl/...]                 de foto's
-[foto_album link=https://photos.app.goo.gl/... omschrijving]    met de omschrijvingen over de foto's
+[foto_album link=https://photos.app.goo.gl/...]
 ```
 
-Een omschrijving blijft een week in de cache: een wijziging in Google Photos is
+Heeft een foto in Google Photos een omschrijving, dan staat die over de foto. Een
+omschrijving blijft een week in de cache: een wijziging in Google Photos is
 dus pas na maximaal een week te zien. Leeg na een update van de plugin de
 paginacache, als de site die heeft.
 

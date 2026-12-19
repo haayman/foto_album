@@ -6,8 +6,8 @@ const album = (naam: string, optie = "") => `[foto_album link=https://photos.app
 /** De testpagina's. Wat een nep-album bevat, staat in mu-plugin/nep-google.php. */
 const PAGES: Record<string, string> = {
   albums: [album("a"), album("b"), '[foto_album link="https://photos.google.com/share/c?key=1&x=2"]'].join(ruimte),
-  omschrijving: album("a", "omschrijving"),
-  een: album("een"),
+  omschrijving: album("a"),
+  een: album("een", "omschrijving"), // de optie uit 1.3 wordt genegeerd
   leeg: album("leeg"),
   "zonder-blok": album("zonder-blok"),
   "blok-zonder-fotos": album("blok-zonder-fotos"),
@@ -25,7 +25,7 @@ function wp(...args: string[]): string {
 export default function globalSetup() {
   const pages = { ...PAGES };
   // een echt album, alleen voor echt.spec.ts
-  if (process.env.ALBUM) pages.echt = `[foto_album link=${process.env.ALBUM} omschrijving]`;
+  if (process.env.ALBUM) pages.echt = `[foto_album link=${process.env.ALBUM}]`;
 
   wp("theme", "activate", "twentytwentyfive");
   wp("plugin", "activate", "foto_album");
