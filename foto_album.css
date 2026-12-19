@@ -68,41 +68,48 @@
 }
 
 /* alles expliciet, zodat de knopstijl van het thema er niet doorheen komt */
-.foto-album .foto-album__volgende,
-.foto-album .foto-album__vorige {
+.foto-album button {
   position: absolute;
   z-index: 4;
-  top: 50%;
-  margin: -1.2em 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
   border: 0;
   color: #fff;
   background: rgba(0, 0, 0, 0.6);
   box-shadow: none;
-  font: inherit;
-  font-size: 2em;
-  line-height: 0;
-  opacity: 0.3;
+  font: 32px/1 sans-serif;
   cursor: pointer;
   user-select: none;
 }
-.foto-album .foto-album__volgende:hover,
-.foto-album .foto-album__vorige:hover,
-.foto-album .foto-album__volgende:focus-visible,
-.foto-album .foto-album__vorige:focus-visible {
-  opacity: 1;
+.foto-album button:hover,
+.foto-album button:focus-visible {
+  background: #000;
 }
-.foto-album .foto-album__volgende:focus-visible,
-.foto-album .foto-album__vorige:focus-visible {
+.foto-album button:focus-visible {
   outline: 2px solid #fff;
   outline-offset: -4px;
 }
+.foto-album .foto-album__vorige,
 .foto-album .foto-album__volgende {
-  right: -1px;
-  padding: 10px 5px 15px 10px;
-  border-radius: 3px 0 0 3px;
+  top: calc(50% - 22px);
 }
 .foto-album .foto-album__vorige {
   left: 0;
-  padding: 10px 10px 15px 5px;
   border-radius: 0 3px 3px 0;
+}
+.foto-album .foto-album__volgende {
+  right: 0;
+  border-radius: 3px 0 0 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .foto-album figure img,
+  .foto-album figcaption {
+    transition: none;
+  }
 }

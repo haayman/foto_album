@@ -229,6 +229,15 @@ test.describe("toegankelijkheid", () => {
     await open(page, "albums");
     await expect(page.getByRole("group", { name: "Fotoalbum Album a", exact: true })).toBeVisible();
   });
+
+  test("knoppen zijn groot genoeg om te tikken", async ({ page }) => {
+    await open(page, "albums");
+    await expectPhoto(album(page), 1);
+    for (const name of ["Vorige foto", "Volgende foto"]) {
+      const box = (await button(page, name).boundingBox())!;
+      expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
+    }
+  });
 });
 
 test.describe("omschrijvingen", () => {
