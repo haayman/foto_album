@@ -75,8 +75,7 @@
 
   // onShow(figure, index): wordt één keer per foto aangeroepen, als die aan de beurt is,
   // en geeft de omschrijving terug (of een promise daarvan)
-  function startSlideshow(el, urls, onShow) {
-    const figures = urls.map((url, i) => createFigure(url, i, urls.length));
+  function startSlideshow(el, figures, onShow) {
     const captions = []; // per foto die aan de beurt is geweest: promise van de omschrijving
     const status = el.querySelector(".foto-album__status");
     // Bezoekers kunnen in hun systeem instellen dat ze minder beweging willen, bv. omdat ze
@@ -209,22 +208,26 @@
     status.textContent = text;
   }
 
+  function createFigures(el, photos) {
+    const width = Math.floor(Math.min(MAX_WIDTH, el.clientWidth));
+    const height = Math.floor((width * 2) / 3);
+    return photos.map(({ url }, i) =>
+      createFigure(`${url}=w${width}-h${height}`, i, photos.length)
+    );
+  }
+
+  // klaar als de eerste foto geladen is
   async function loadAlbum(el) {
-    el.querySelector(".foto-album__status").textContent = "Foto's laden";
     try {
-      const width = Math.floor(Math.min(MAX_WIDTH, el.clientWidth));
-      const height = Math.floor((width * 2) / 3);
       const album = await fetchAlbum(el.dataset);
-      const { photos, title } = album;
-      if (title) el.setAttribute("aria-label", `Fotoalbum ${title}`);
-      if (photos.length) {
-        startSlideshow(
-          el,
-          photos.map(({ url }) => `${url}=w${width}-h${height}`),
-          (figure, i) => {
-            if (photos[i].id) return addCaption(figure, album, photos[i].id);
-          }
-        );
+      const figures = createFigures(el, album.photos);
+      if (album.title) el.setAttribute("aria-label", `Fotoalbum ${album.title}`);
+      if (figures.length) {
+        startSlideshow(el, figures, (figure, i) => {
+          const { id } = album.photos[i];
+          if (id) return addCaption(figure, album, id);
+        });
+        await loadImage(figures[0].firstChild).catch(() => {}); // startSlideshow slaat kapotte foto's over
       } else {
         showMessage(el, "Er zijn geen foto's gevonden");
       }
@@ -234,21 +237,47 @@
     }
   }
 
-  function init() {
-    // een album pas ophalen als het bijna in beeld is
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const { isIntersecting, target } of entries) {
-          if (!isIntersecting) continue;
-          observer.unobserve(target);
-          loadAlbum(target);
-        }
-      },
-      { rootMargin: "300px" }
-    );
-    document
-      .querySelectorAll(".foto-album[data-link]")
-      .forEach((el) => observer.observe(el));
+  // Roept load(el) aan zodra een album (bijna) in beeld komt.
+  // Klaar als de albums die meteen al in beeld zijn, geladen zijn.
+  function loadVisible(albums, load) {
+    return new Promise((resolve) => {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries.filter((entry) => entry.isIntersecting);
+          const loading = visible.map(({ target }) => {
+            observer.unobserve(target);
+            return load(target);
+          });
+          // de eerste keer meldt de browser alle albums; daarna doet resolve niets meer
+          resolve(Promise.all(loading));
+        },
+        { rootMargin: "300px" }
+      );
+      albums.forEach((el) => observer.observe(el));
+    });
+  }
+
+  // Eerst de albums in beeld, daarna vast de rest, zodat die klaar zijn als de bezoeker er komt.
+  async function init() {
+    const waiting = new Set(document.querySelectorAll(".foto-album[data-link]"));
+
+    async function load(el) {
+      if (waiting.delete(el)) await loadAlbum(el);
+    }
+
+    async function loadRest() {
+      for (const el of waiting) await load(el);
+    }
+
+    await loadVisible(waiting, (el) => {
+      if (waiting.has(el)) {
+        el.querySelector(".foto-album__status").textContent = "Foto's laden";
+      }
+      return load(el);
+    });
+    // twee tegelijk, om de server niet te overbelasten
+    loadRest();
+    loadRest();
   }
 
   if (document.readyState === "loading") {

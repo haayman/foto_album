@@ -4,6 +4,6 @@
   "port": 8891,
   "testsEnvironment": false,
   "mappings": {
-    "wp-content/mu-plugins/nep-google.php": "./tests/e2e/mu-plugin/nep-google.php"
+    "wp-content/mu-plugins": "./tests/e2e/mu-plugin"
   }
 }

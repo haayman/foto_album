@@ -109,7 +109,9 @@ add_action('wp_ajax_foto_album', 'foto_album_ajax');
 add_action('wp_ajax_nopriv_foto_album', 'foto_album_ajax');
 
 // Geeft de omschrijving van één foto. Die staat niet op de albumpagina, alleen op de pagina
-// van de foto zelf. Daarom één keer ophalen en een week bewaren.
+// van de foto zelf. Daarom één keer ophalen en een maand bewaren; wie is ingelogd
+// krijgt hem altijd vers, en ververst daarmee ook de cache voor bezoekers.
+// Het album zelf staat bewust niet in de cache: de foto-adressen daarin verlopen.
 function foto_album_omschrijving_ajax() {
     $link = foto_album_requested_link();
     $foto = foto_album_param('foto');
@@ -119,14 +121,14 @@ function foto_album_omschrijving_ajax() {
 
     $key = 'foto_album_' . md5($foto);
     $tekst = get_transient($key);
-    if ($tekst === false) {
+    if ($tekst === false || is_user_logged_in()) {
         $page = foto_album_fetch($album[1] . '/photo/' . $foto . ($album[2] ?? ''));
         if (!$page) {
             wp_send_json_error('Omschrijving kon niet worden opgehaald', 502);
         }
         $tekst = foto_album_parse_omschrijving($page['body']);
         // niet gevonden: waarschijnlijk is de pagina van Google veranderd; niet bij elke bezoeker opnieuw proberen
-        set_transient($key, $tekst ?? '', $tekst === null ? HOUR_IN_SECONDS : WEEK_IN_SECONDS);
+        set_transient($key, $tekst ?? '', $tekst === null ? HOUR_IN_SECONDS : MONTH_IN_SECONDS);
     }
 
     wp_send_json_success((string) $tekst);

@@ -60,24 +60,29 @@ function gate() {
 }
 
 test.describe("laden", () => {
-  test("haalt alleen het album op dat in beeld is, en daarvan alleen de eerste foto", async ({ page }) => {
+  test("haalt eerst het album in beeld op, en daarna vast de eerste foto van de andere", async ({ page }) => {
     const { ajax, photos, referers, errors } = await open(page, "albums");
-    await expectPhoto(album(page), 1);
+    for (const index of [0, 1, 2]) await expectPhoto(album(page, index), 1); // zonder te scrollen
 
-    expect(ajax.filter((url) => url.searchParams.get("action") === "foto_album")).toHaveLength(1);
-    expect(photos).toEqual(["a-1"]);
+    const links = ajax.filter((url) => url.searchParams.get("action") === "foto_album").map((url) => url.searchParams.get("link"));
+    expect(links[0]).toBe("https://photos.app.goo.gl/a");
+    expect(links.slice(1).sort()).toEqual(["https://photos.app.goo.gl/b", "https://photos.google.com/share/c?key=1&x=2"]);
+    expect(photos[0]).toBe("a-1");
+    expect([...photos].sort()).toEqual(["a-1", "b-1", "c-1"]);
     expect(referers).toEqual([]); // met referer weigert Google soms foto's
     expect(errors).toEqual([]);
     await expect(album(page).locator("figure")).toHaveCount(5); // de omslagfoto niet dubbel
   });
 
-  test("haalt een volgend album op bij scrollen, met de hele link", async ({ page }) => {
-    const { ajax } = await open(page, "albums");
-    await expectPhoto(album(page), 1);
+  test("een album waar de bezoeker naartoe scrolt, wacht niet op de rest", async ({ page }) => {
+    const slow = gate();
+    await open(page, "albums", { gates: { "a-1": slow.promise } });
+    await expect(album(page)).toBeVisible();
     await album(page, 2).scrollIntoViewIfNeeded();
     await expectPhoto(album(page, 2), 1);
-
-    expect(ajax.map((url) => url.searchParams.get("link"))).toContain("https://photos.google.com/share/c?key=1&x=2");
+    await expect(album(page, 1).locator("figure")).toHaveCount(0); // b wacht nog op a
+    slow.release();
+    await expectPhoto(album(page, 1), 1);
   });
 
   test("de verhouding is 3:2", async ({ page }) => {
@@ -118,7 +123,7 @@ test.describe("slideshow", () => {
     const { photos } = await open(page, "albums", { gates: { "a-2": slow.promise } });
     await expectPhoto(album(page), 1);
     await page.clock.runFor(RUIM);
-    await expect.poll(() => photos).toEqual(["a-1", "a-2"]);
+    await expect.poll(() => photos.filter((name) => name.startsWith("a-"))).toEqual(["a-1", "a-2"]);
     await expectPhoto(album(page), 1);
 
     slow.release();
@@ -178,6 +183,15 @@ test.describe("slideshow", () => {
     await expectPhoto(album(page), 1);
     await album(page, 2).scrollIntoViewIfNeeded();
     await expectPhoto(album(page, 2), 1);
+    // c is al vooruit geladen, dus wacht tot de browser heeft gemeld dat a uit beeld is
+    await album(page).evaluate(
+      (el) =>
+        new Promise<void>((resolve) => {
+          new IntersectionObserver((entries) => {
+            if (!entries.at(-1)!.isIntersecting) resolve();
+          }).observe(el);
+        }),
+    );
     const before = photos.filter((name) => name.startsWith("a-"));
     await page.clock.runFor(RUIM);
     await expectPhoto(album(page, 2), 2); // deze loopt wel
@@ -371,6 +385,24 @@ test.describe("server", () => {
     const first = await (await page.request.get(url.href)).json();
     expect(first.data).toMatch(/^Tekst /);
     expect(await (await page.request.get(url.href)).json()).toEqual(first);
+  });
+
+  test("wie is ingelogd krijgt de omschrijving vers, en bezoekers daarna ook", async ({ page, browser }) => {
+    const { descriptions } = await open(page, "omschrijving");
+    await expect.poll(() => descriptions().length).toBeGreaterThan(0);
+    const url = descriptions()[0];
+    url.searchParams.set("foto", "nep-foto-id-5"); // steeds een andere tekst
+    const get = async (request: typeof page.request) => (await (await request.get(url.href)).json()).data;
+    const first = await get(page.request);
+
+    const admin = await browser.newContext();
+    await admin.request.get("/wp-login.php"); // voor het testcookie
+    await admin.request.post("/wp-login.php", { form: { log: "admin", pwd: "password", testcookie: "1" } });
+    const fresh = await get(admin.request);
+    expect(fresh).toMatch(/^Tekst /);
+    expect(fresh).not.toBe(first);
+    expect(await get(page.request)).toBe(fresh);
+    await admin.close();
   });
 
   test("geeft alleen het gegevensblok door, als platte tekst", async ({ page }) => {

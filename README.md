@@ -8,9 +8,11 @@ pagina zet.
 ```
 
 Heeft een foto in Google Photos een omschrijving, dan staat die over de foto. Een
-omschrijving blijft een week in de cache: een wijziging in Google Photos is
-dus pas na maximaal een week te zien. Leeg na een update van de plugin de
-paginacache, als de site die heeft.
+omschrijving blijft een maand in de cache. Heb je er een gewijzigd? Bekijk de
+foto dan één keer op de site terwijl je bent ingelogd: daarna zien bezoekers de
+nieuwe tekst ook. Andere wijzigingen in een album zijn meteen te zien.
+
+Leeg na een update van de plugin de paginacache, als de site die heeft.
 
 ## Testen
 
