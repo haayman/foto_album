@@ -56,7 +56,7 @@ add_filter('pre_http_request', function ($preempt, $args, $url) {
   if (preg_match('~^https://photos\.google\.com/share/nep-album/photo/nep-foto-id-(\d)\?key=k$~', $url, $match)) {
     return nep_google_response(nep_google_foto((int) $match[1]));
   }
-  if (preg_match('~^https://photos\.(?:app\.goo\.gl|google\.com/share)/(a|b|c|een|leeg|zonder-blok|blok-zonder-fotos|doorgestuurd)(?:\?|$)~', $url, $match)) {
+  if (preg_match('~^https://(?:photos\.app\.goo\.gl|photos\.google\.com/share|goo\.gl/photos)/(a|b|c|een|leeg|zonder-blok|blok-zonder-fotos|doorgestuurd)(?:\?|$)~', $url, $match)) {
     return nep_google_album($match[1]);
   }
   return $preempt;

@@ -37,10 +37,13 @@ function foto_album_token($link) {
 // alleen links naar gedeelde Google Photos albums zijn toegestaan
 function foto_album_is_allowed_link($link) {
     $parts = wp_parse_url($link);
+    $host = strtolower($parts['host'] ?? '');
 
     return is_array($parts)
         && strtolower($parts['scheme'] ?? '') === 'https'
-        && in_array(strtolower($parts['host'] ?? ''), ['photos.app.goo.gl', 'photos.google.com'], true)
+        && (in_array($host, ['photos.app.goo.gl', 'photos.google.com'], true)
+            // oude deellinks; de rest van goo.gl kan overal naartoe verwijzen
+            || ($host === 'goo.gl' && preg_match('~^/photos/[\w-]+$~D', $parts['path'] ?? '')))
         && !isset($parts['port'])
         && !isset($parts['user']);
 }

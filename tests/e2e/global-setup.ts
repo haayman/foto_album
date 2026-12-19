@@ -12,6 +12,8 @@ const PAGES: Record<string, string> = {
   "zonder-blok": album("zonder-blok"),
   "blok-zonder-fotos": album("blok-zonder-fotos"),
   doorgestuurd: album("doorgestuurd"),
+  "oude-link": "[foto_album link=https://goo.gl/photos/a]",
+  "andere-goo-gl": "[foto_album link=https://goo.gl/a]",
   geweigerd: "[foto_album link=https://evil.example/x]",
   xss: `[foto_album link='x"><script>window.XSS=1</script>']`,
   "zonder-album": "Geen album",

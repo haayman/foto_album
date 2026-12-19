@@ -85,6 +85,12 @@ test.describe("laden", () => {
     await expectPhoto(album(page, 1), 1);
   });
 
+  test("een oude link (goo.gl/photos) werkt ook", async ({ page }) => {
+    await open(page, "oude-link");
+    await expectPhoto(album(page), 1);
+    await expect(album(page).locator("figure")).toHaveCount(5);
+  });
+
   test("de verhouding is 3:2", async ({ page }) => {
     await open(page, "albums");
     const box = (await album(page).boundingBox())!;
@@ -361,7 +367,7 @@ test.describe("server", () => {
   });
 
   // deze links hebben wel een geldig token: ze staan in een shortcode
-  for (const [slug, expected] of [["geweigerd", 400], ["doorgestuurd", 502]] as const) {
+  for (const [slug, expected] of [["geweigerd", 400], ["andere-goo-gl", 400], ["doorgestuurd", 502]] as const) {
     test(`haalt niets op buiten Google Photos (${slug})`, async ({ page }) => {
       const { ajax } = await open(page, slug);
       await expect.poll(() => ajax.length).toBeGreaterThan(0);
