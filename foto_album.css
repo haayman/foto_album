@@ -107,6 +107,25 @@
   right: 0;
   border-radius: 3px 0 0 3px;
 }
+.foto-album .foto-album__pauze {
+  top: 0;
+  right: 0;
+  border-radius: 0 0 0 3px;
+}
+/* pauze: twee streepjes; op pauze: een driehoek om af te spelen */
+.foto-album .foto-album__pauze::before {
+  content: "";
+  box-sizing: border-box;
+  width: 14px;
+  height: 16px;
+  border: solid currentColor;
+  border-width: 0 5px;
+}
+.foto-album .foto-album__pauze--aan::before {
+  border-width: 8px 0 8px 14px;
+  border-color: transparent currentColor;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .foto-album figure img,
   .foto-album figcaption {

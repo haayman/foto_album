@@ -210,6 +210,41 @@ test.describe("toegankelijkheid", () => {
   const button = (page: Page, name: string) => album(page).getByRole("button", { name });
   const status = (page: Page) => album(page).getByRole("status");
 
+  test("pauzeknop, ook als de muis er nog op staat", async ({ page }) => {
+    await open(page, "albums");
+    await expectPhoto(album(page), 1);
+    await button(page, "Pauzeren").click();
+    await page.mouse.move(0, 0);
+    await page.clock.runFor(RUIM);
+    await expectPhoto(album(page), 1);
+
+    await button(page, "Afspelen").click();
+    await page.clock.runFor(2600);
+    await expectPhoto(album(page), 2);
+  });
+
+  test("pauzeknop met het toetsenbord", async ({ page }) => {
+    await open(page, "albums");
+    await expectPhoto(album(page), 1);
+    await page.keyboard.press("Tab");
+    await button(page, "Pauzeren").focus();
+    await page.keyboard.press("Enter");
+    await page.clock.runFor(RUIM);
+    await expectPhoto(album(page), 1);
+    await page.keyboard.press("Enter");
+    await page.clock.runFor(2600);
+    await expectPhoto(album(page), 2);
+  });
+
+  test("bij minder beweging op pauze, maar wel af te spelen", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, "albums");
+    await expectPhoto(album(page), 1);
+    await button(page, "Afspelen").click();
+    await page.clock.runFor(2600);
+    await expectPhoto(album(page), 2);
+  });
+
   test("een schermlezer hoort de foto bij zelf bladeren, niet bij automatisch doorlopen", async ({ page }) => {
     await open(page, "omschrijving");
     await expectPhoto(album(page), 1);
@@ -233,7 +268,7 @@ test.describe("toegankelijkheid", () => {
   test("knoppen zijn groot genoeg om te tikken", async ({ page }) => {
     await open(page, "albums");
     await expectPhoto(album(page), 1);
-    for (const name of ["Vorige foto", "Volgende foto"]) {
+    for (const name of ["Pauzeren", "Vorige foto", "Volgende foto"]) {
       const box = (await button(page, name).boundingBox())!;
       expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
     }

@@ -80,14 +80,19 @@
     const captions = []; // per foto die aan de beurt is geweest: promise van de omschrijving
     const status = el.querySelector(".foto-album__status");
     // Bezoekers kunnen in hun systeem instellen dat ze minder beweging willen, bv. omdat ze
-    // er misselijk van worden. Dan loopt de slideshow niet vanzelf; de knoppen werken wel.
+    // er misselijk van worden. Dan begint de slideshow op pauze.
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     let target = 0; // de foto die getoond wordt of nu laadt
     let loading = false;
     let timer;
 
     // redenen om niet automatisch door te gaan
-    const paused = { hover: false, focus: false, offscreen: true };
+    const paused = {
+      user: reducedMotion.matches, // de pauzeknop
+      hover: false,
+      focus: false,
+      offscreen: true,
+    };
 
     function schedule() {
       clearTimeout(timer);
@@ -95,7 +100,6 @@
         figures.length > 1 &&
         !loading &&
         !document.hidden &&
-        !reducedMotion.matches &&
         !Object.values(paused).includes(true)
       ) {
         timer = setTimeout(() => show(target + 1, 1), DISPLAY_TIME);
@@ -150,7 +154,20 @@
     el.prepend(...figures);
 
     if (figures.length > 1) {
+      const pauseButton = createButton("foto-album__pauze", "", "", () => {
+        // op afspelen drukken betekent: nu, ook al staat de muis of de focus nog op de knop
+        if (paused.user) paused.hover = paused.focus = false;
+        setUserPaused(!paused.user);
+      });
+      const setUserPaused = (value) => {
+        pauseButton.setAttribute("aria-label", value ? "Afspelen" : "Pauzeren");
+        pauseButton.classList.toggle("foto-album__pauze--aan", value);
+        setPaused("user", value);
+      };
+      setUserPaused(paused.user);
+
       el.append(
+        pauseButton,
         createButton("foto-album__vorige", "Vorige foto", "«", previous),
         createButton("foto-album__volgende", "Volgende foto", "»", next)
       );
@@ -170,7 +187,7 @@
       );
       el.addEventListener("focusout", () => setPaused("focus", false));
       document.addEventListener("visibilitychange", schedule);
-      reducedMotion.addEventListener("change", schedule);
+      reducedMotion.addEventListener("change", () => setUserPaused(reducedMotion.matches));
 
       new IntersectionObserver((entries) =>
         setPaused("offscreen", !entries.at(-1).isIntersecting)
