@@ -106,10 +106,25 @@
       }
     }
 
-    function setPaused(reason, value) {
-      paused[reason] = value;
+    // stilgezet door de bezoeker: met de knop, de muis of het toetsenbord
+    const isStopped = () => paused.user || paused.hover || paused.focus;
+
+    function setPaused(changes) {
+      Object.assign(paused, changes);
+      // de knop toont wat een klik doet
+      pauseButton.setAttribute("aria-label", isStopped() ? "Afspelen" : "Pauzeren");
+      pauseButton.classList.toggle("foto-album__pauze--aan", isStopped());
       schedule();
     }
+
+    // afspelen begint meteen, ook al staat de muis of de focus nog op de knop
+    const pauseButton = createButton("foto-album__pauze", "", "", () =>
+      setPaused(
+        isStopped()
+          ? { user: false, hover: false, focus: false }
+          : { user: true }
+      )
+    );
 
     // voor schermlezers: welke foto er nu staat
     async function announce(current) {
@@ -154,18 +169,6 @@
     el.prepend(...figures);
 
     if (figures.length > 1) {
-      const pauseButton = createButton("foto-album__pauze", "", "", () => {
-        // op afspelen drukken betekent: nu, ook al staat de muis of de focus nog op de knop
-        if (paused.user) paused.hover = paused.focus = false;
-        setUserPaused(!paused.user);
-      });
-      const setUserPaused = (value) => {
-        pauseButton.setAttribute("aria-label", value ? "Afspelen" : "Pauzeren");
-        pauseButton.classList.toggle("foto-album__pauze--aan", value);
-        setPaused("user", value);
-      };
-      setUserPaused(paused.user);
-
       el.append(
         pauseButton,
         createButton("foto-album__vorige", "Vorige foto", "«", previous),
@@ -179,21 +182,22 @@
 
       // alleen de muis: na een tik op een touchscreen moet hij doorlopen
       el.addEventListener("pointerenter", (e) => {
-        if (e.pointerType === "mouse") setPaused("hover", true);
+        if (e.pointerType === "mouse") setPaused({ hover: true });
       });
-      el.addEventListener("pointerleave", () => setPaused("hover", false));
+      el.addEventListener("pointerleave", () => setPaused({ hover: false }));
       el.addEventListener("focusin", (e) =>
-        setPaused("focus", e.target.matches(":focus-visible"))
+        setPaused({ focus: e.target.matches(":focus-visible") })
       );
-      el.addEventListener("focusout", () => setPaused("focus", false));
+      el.addEventListener("focusout", () => setPaused({ focus: false }));
       document.addEventListener("visibilitychange", schedule);
-      reducedMotion.addEventListener("change", () => setUserPaused(reducedMotion.matches));
+      reducedMotion.addEventListener("change", () => setPaused({ user: reducedMotion.matches }));
 
       new IntersectionObserver((entries) =>
-        setPaused("offscreen", !entries.at(-1).isIntersecting)
+        setPaused({ offscreen: !entries.at(-1).isIntersecting })
       ).observe(el);
     }
 
+    setPaused({});
     show(0, 1);
   }
 

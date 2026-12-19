@@ -211,29 +211,44 @@ test.describe("toegankelijkheid", () => {
   const button = (page: Page, name: string) => album(page).getByRole("button", { name });
   const status = (page: Page) => album(page).getByRole("status");
 
-  test("pauzeknop, ook als de muis er nog op staat", async ({ page }) => {
+  test("pauzeknop met de muis", async ({ page }) => {
     await open(page, "albums");
     await expectPhoto(album(page), 1);
-    await button(page, "Pauzeren").click();
-    await page.mouse.move(0, 0);
-    await page.clock.runFor(RUIM);
-    await expectPhoto(album(page), 1);
-
-    await button(page, "Afspelen").click();
+    await expect(button(page, "Pauzeren")).toBeVisible();
+    await album(page).hover(); // staat stil, en dat is te zien
+    await button(page, "Afspelen").click(); // loopt meteen, met de muis er nog op
+    await expect(button(page, "Pauzeren")).toBeVisible();
     await page.clock.runFor(2600);
     await expectPhoto(album(page), 2);
+
+    await button(page, "Pauzeren").click(); // blijft stilstaan, ook zonder muis
+    await page.mouse.move(0, 0);
+    await expect(button(page, "Afspelen")).toBeVisible();
+    await page.clock.runFor(RUIM);
+    await expectPhoto(album(page), 2);
+  });
+
+  test("na het weghalen van de muis is de pauzeknop terug", async ({ page }) => {
+    await open(page, "albums");
+    await expectPhoto(album(page), 1);
+    await album(page).hover();
+    await expect(button(page, "Afspelen")).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(button(page, "Pauzeren")).toBeVisible();
   });
 
   test("pauzeknop met het toetsenbord", async ({ page }) => {
     await open(page, "albums");
     await expectPhoto(album(page), 1);
-    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab"); // toetsenbord in gebruik: focus is zichtbaar
     await button(page, "Pauzeren").focus();
-    await page.keyboard.press("Enter");
-    await page.clock.runFor(RUIM);
-    await expectPhoto(album(page), 1);
+    await expect(button(page, "Afspelen")).toBeVisible();
     await page.keyboard.press("Enter");
     await page.clock.runFor(2600);
+    await expectPhoto(album(page), 2);
+    await page.keyboard.press("Enter");
+    await expect(button(page, "Afspelen")).toBeVisible();
+    await page.clock.runFor(RUIM);
     await expectPhoto(album(page), 2);
   });
 
