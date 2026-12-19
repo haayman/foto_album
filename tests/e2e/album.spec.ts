@@ -206,6 +206,13 @@ test.describe("slideshow", () => {
   });
 });
 
+test.describe("toegankelijkheid", () => {
+  test("een album heet naar de titel bij Google", async ({ page }) => {
+    await open(page, "albums");
+    await expect(page.getByRole("group", { name: "Fotoalbum Album a", exact: true })).toBeVisible();
+  });
+});
+
 test.describe("omschrijvingen", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 

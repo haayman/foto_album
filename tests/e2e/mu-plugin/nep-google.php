@@ -40,7 +40,8 @@ function nep_google_album($naam) {
   foreach (range(1, $naam === 'een' ? 1 : 5) as $i) {
     $fotos[] = "[\"nep-foto-id-$i\"," . $foto($i) . ']';
   }
-  $data = $naam === 'leeg' ? '[]' : '[' . implode(',', $fotos) . ($naam === 'een' ? '' : ',' . $foto(3)) . ']';
+  $omslag = $naam === 'een' ? '[]' : $foto(3);
+  $data = $naam === 'leeg' ? '[]' : '[null,[' . implode(',', $fotos) . "],\"\",[\"nep-album\",\"Album $naam \",$omslag]]";
   $rest = '<html>REST VAN DE PAGINA<script>window.XSS=1</script>';
 
   switch ($naam) {

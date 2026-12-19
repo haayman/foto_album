@@ -180,7 +180,8 @@
       const width = Math.floor(Math.min(MAX_WIDTH, el.clientWidth));
       const height = Math.floor((width * 2) / 3);
       const album = await fetchAlbum(el.dataset);
-      const { photos } = album;
+      const { photos, title } = album;
+      if (title) el.setAttribute("aria-label", `Fotoalbum ${title}`);
       if (photos.length) {
         startSlideshow(
           el,

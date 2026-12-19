@@ -1,5 +1,17 @@
 // Haalt een gedeeld album op en zoekt de foto's erin. Antwoord:
-// { photos: [{ url, id }], link, token }; link en token zijn voor de omschrijvingen.
+// { photos: [{ url, id }], title, link, token }; link en token zijn voor de omschrijvingen.
+
+// de titel van het album, of undefined als die niet te vinden is
+function parseTitle(contents) {
+  try {
+    const block = contents.slice(contents.indexOf("key: 'ds:1'"));
+    const data = JSON.parse(block.match(/data:([^]*?), sideChannel: /)[1]);
+    return data[3][1].trim();
+  } catch {
+    return undefined;
+  }
+}
+
 onmessage = async ({ data: { link, token, ajaxUrl } }) => {
   let retries = 5;
   while (retries--) {
@@ -25,6 +37,7 @@ onmessage = async ({ data: { link, token, ajaxUrl } }) => {
 
       postMessage({
         photos: [...urls].map((url) => ({ url, id: ids.get(url) })),
+        title: parseTitle(contents),
         link: response.headers.get("X-Album-Link"),
         token: response.headers.get("X-Album-Token"),
       });
