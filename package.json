@@ -3,7 +3,24 @@
   "private": true,
   "description": "WordPress-plugin met een carousel voor Google Photos-albums",
   "scripts": {
+    "env:start": "wp-env start",
+    "env:stop": "wp-env stop",
+    "test": "pnpm env:start && pnpm test:e2e",
+    "test:e2e": "playwright test",
+    "test:echt": "playwright test echt",
     "plugin-zip": "scripts/plugin-zip.sh"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.26.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.23.0",
+      "onFail": "download"
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@wordpress/env": "^12.3.0"
+  }
 }

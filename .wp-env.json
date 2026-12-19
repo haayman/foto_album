@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/wp-env.json",
+  "plugins": ["."],
+  "port": 8891,
+  "testsEnvironment": false,
+  "mappings": {
+    "wp-content/mu-plugins/nep-google.php": "./tests/e2e/mu-plugin/nep-google.php"
+  }
+}

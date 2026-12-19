@@ -1,277 +1,261 @@
-const currentScript = document.currentScript;
-const workerPath = currentScript.src.replace("slideshow.js", "parseAlbum.js");
+// Toont de albums van de shortcode [foto_album link=...] als slideshow.
+// window.fotoAlbumConfig ({ ajaxUrl, workerUrl }) komt uit short_code.php.
+(() => {
+  const DISPLAY_TIME = 2500; // ms per foto, vanaf het moment dat die geladen is
+  const MAX_WIDTH = 800; // gelijk aan max-width in foto_album.css
 
-function createSlideshow(el, options) {
-  var $slideshows = document.querySelectorAll(el), // a collection of all of the slideshow
-    $slideshow = {},
-    Slideshow = {
-      init: function (el, options) {
-        options = options || {}; // if options object not passed in, then set to empty object
-        options.auto = options.auto || false; // if options.auto object not passed in, then set to false
-        this.opts = {
-          selector:
-            typeof options.selector === "undefined"
-              ? "figure"
-              : options.selector,
-          auto: typeof options.auto === "undefined" ? false : options.auto,
-          speed:
-            typeof options.auto.speed === "undefined"
-              ? 1500
-              : options.auto.speed,
-          pauseOnHover:
-            typeof options.auto.pauseOnHover === "undefined"
-              ? false
-              : options.auto.pauseOnHover,
-          fullScreen:
-            typeof options.fullScreen === "undefined"
-              ? false
-              : options.fullScreen,
-          swipe: typeof options.swipe === "undefined" ? false : options.swipe,
-        };
-
-        this.counter = 0; // to keep track of current slide
-        this.el = el; // current slideshow container
-        this.$items = el.querySelectorAll(this.opts.selector); // a collection of all of the slides, caching for performance
-        this.numItems = this.$items.length; // total number of slides
-        this.$items[0].classList.add("bss-show"); // add show class to first figure
-        this.injectControls(el);
-        this.addEventListeners(el);
-        if (this.opts.auto) {
-          this.autoCycle(this.el, this.opts.speed, this.opts.pauseOnHover);
-        }
-        if (this.opts.fullScreen) {
-          this.addFullScreen(this.el);
-        }
-        if (this.opts.swipe) {
-          this.addSwipe(this.el);
-        }
-      },
-      showCurrent: function (i) {
-        // increment or decrement this.counter depending on whether i === 1 or i === -1
-        if (i > 0) {
-          this.counter =
-            this.counter + 1 === this.numItems ? 0 : this.counter + 1;
-        } else {
-          this.counter =
-            this.counter - 1 < 0 ? this.numItems - 1 : this.counter - 1;
-        }
-
-        const item = this.$items[this.counter];
-        const setActive = () => {
-          [].forEach.call(this.$items, function (el) {
-            el.classList.remove("bss-show");
-          });
-          item.classList.add("bss-show");
-        };
-
-        const img = item.querySelector("img");
-        // lazy load img
-        if (!img.src) {
-          img.addEventListener("load", () => {
-            setActive();
-          });
-          img.src = img.getAttribute("data-src");
-          img.removeAttribute("data-src");
-        } else {
-          setActive();
-        }
-      },
-      injectControls: function (el) {
-        // build and inject prev/next controls
-        // first create all the new elements
-        var spanPrev = document.createElement("span"),
-          spanNext = document.createElement("span"),
-          docFrag = document.createDocumentFragment();
-
-        // add classes
-        spanPrev.classList.add("bss-prev");
-        spanNext.classList.add("bss-next");
-
-        // add contents
-        spanPrev.innerHTML = "&laquo;";
-        spanNext.innerHTML = "&raquo;";
-
-        // append elements to fragment, then append fragment to DOM
-        docFrag.appendChild(spanPrev);
-        docFrag.appendChild(spanNext);
-        el.appendChild(docFrag);
-      },
-      addEventListeners: function (el) {
-        var that = this;
-        el.querySelector(".bss-next").addEventListener(
-          "click",
-          function () {
-            that.showCurrent(1); // increment & show
-          },
-          false
-        );
-
-        el.querySelector(".bss-prev").addEventListener(
-          "click",
-          function () {
-            that.showCurrent(-1); // decrement & show
-          },
-          false
-        );
-
-        el.onkeydown = function (e) {
-          e = e || window.event;
-          if (e.keyCode === 37) {
-            that.showCurrent(-1); // decrement & show
-          } else if (e.keyCode === 39) {
-            that.showCurrent(1); // increment & show
-          }
-        };
-      },
-      autoCycle: function (el, speed, pauseOnHover) {
-        var that = this,
-          interval = window.setInterval(function () {
-            that.showCurrent(1); // increment & show
-          }, speed);
-
-        if (pauseOnHover) {
-          el.addEventListener(
-            "mouseover",
-            function () {
-              clearInterval(interval);
-              interval = null;
-            },
-            false
-          );
-          el.addEventListener(
-            "mouseout",
-            function () {
-              if (!interval) {
-                interval = window.setInterval(function () {
-                  that.showCurrent(1); // increment & show
-                }, speed);
-              }
-            },
-            false
-          );
-        } // end pauseonhover
-      },
-      addFullScreen: function (el) {
-        var that = this,
-          fsControl = document.createElement("span");
-
-        fsControl.classList.add("bss-fullscreen");
-        el.appendChild(fsControl);
-        el.querySelector(".bss-fullscreen").addEventListener(
-          "click",
-          function () {
-            that.toggleFullScreen(el);
-          },
-          false
-        );
-      },
-      addSwipe: function (el) {
-        var that = this,
-          ht = new Hammer(el);
-        ht.on("swiperight", function (e) {
-          that.showCurrent(-1); // decrement & show
-        });
-        ht.on("swipeleft", function (e) {
-          that.showCurrent(1); // increment & show
-        });
-      },
-      toggleFullScreen: function (el) {
-        // https://developer.mozilla.org/en-US/docs/Web/Guide/API/DOM/Using_full_screen_mode
-        if (
-          !document.fullscreenElement && // alternative standard method
-          !document.mozFullScreenElement &&
-          !document.webkitFullscreenElement &&
-          !document.msFullscreenElement
-        ) {
-          // current working methods
-          if (document.documentElement.requestFullscreen) {
-            el.requestFullscreen();
-          } else if (document.documentElement.msRequestFullscreen) {
-            el.msRequestFullscreen();
-          } else if (document.documentElement.mozRequestFullScreen) {
-            el.mozRequestFullScreen();
-          } else if (document.documentElement.webkitRequestFullscreen) {
-            el.webkitRequestFullscreen(el.ALLOW_KEYBOARD_INPUT);
-          }
-        } else {
-          if (document.exitFullscreen) {
-            document.exitFullscreen();
-          } else if (document.msExitFullscreen) {
-            document.msExitFullscreen();
-          } else if (document.mozCancelFullScreen) {
-            document.mozCancelFullScreen();
-          } else if (document.webkitExitFullscreen) {
-            document.webkitExitFullscreen();
-          }
-        }
-      }, // end toggleFullScreen
-    }; // end Slideshow object .....
-
-  // make instances of Slideshow as needed
-  [].forEach.call($slideshows, function (el) {
-    $slideshow = Object.create(Slideshow);
-    $slideshow.init(el, options);
-  });
-}
-
-function getWorkerPath() {
-  const scripts = document.getElementsByTagName("script");
-  const paths = Array.from(scripts).map((s) => s.src);
-  const thisScript = paths.find((s) => s.match("slideshow"));
-  return thisScript?.replace("slideshow.js", "parseAlbum.js");
-}
-
-function showError(elem) {
-  elem.html("Er is een fout opgetreden bij het laden van de foto's");
-}
-
-function loadAlbum($, link, elemId) {
-  const elem = jQuery(`#${elemId}`);
-  try {
-    const width = Math.floor(Math.min(800, jQuery(elem).width()));
-    const height = Math.floor((width * 2) / 3);
-
-    elem.css({ maxWidth: width, height });
-    const albumWorker = new Worker(workerPath || getWorkerPath());
-    albumWorker.postMessage(link);
-    albumWorker.onmessage = (e) => {
-      const fotos = e.data;
-      if (fotos?.length) {
-        elem.html(""); // remove spinner
-        fotos.forEach(function (foto, index) {
-          const figure = $("<figure />");
-          const url = `${foto}=w${width}-h${height}`;
-          const attributes = index
-            ? {
-                "data-src": url,
-                // loading: 'lazy'
-              }
-            : { src: url };
-          const img = $("<img />", attributes);
-          figure.append(img);
-          elem.append(figure);
-        });
-        elem.append($('<span class="bss-prev>«</span'));
-        elem.append($('<span class="bss-next>»</span'));
-
-        createSlideshow("#" + elemId, {
-          auto: {
-            speed: 2500,
-            pauseOnHover: true,
-          },
-        });
-      } else {
-        elem.html("Er zijn geen foto's gevonden");
-      }
-      albumWorker.terminate();
-    };
-
-    albumWorker.onerror = (e) => {
-      showError(elem);
-      albumWorker.terminate();
-    };
-  } catch (e) {
-    showError(elem);
-    console.log(e);
+  // haalt de foto's op; ophalen en parsen gebeurt in de worker
+  function fetchAlbum({ link, token }) {
+    const { ajaxUrl, workerUrl } = window.fotoAlbumConfig;
+    return new Promise((resolve, reject) => {
+      const worker = new Worker(workerUrl);
+      worker.onmessage = ({ data }) => {
+        worker.terminate();
+        resolve(data);
+      };
+      worker.onerror = (e) => {
+        worker.terminate();
+        reject(e);
+      };
+      worker.postMessage({ link, token, ajaxUrl });
+    });
   }
-}
+
+  function createFigure(url, index, total) {
+    const img = document.createElement("img");
+    img.alt = `Foto ${index + 1} van ${total}`;
+    img.referrerPolicy = "no-referrer"; // met referer weigert Google soms foto's (429)
+    img.dataset.src = url; // pas laden als de foto aan de beurt is
+    const figure = document.createElement("figure");
+    figure.setAttribute("aria-hidden", "true");
+    figure.append(img);
+    return figure;
+  }
+
+  function createButton(className, label, text, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.setAttribute("aria-label", label);
+    button.textContent = text;
+    button.addEventListener("click", onClick);
+    return button;
+  }
+
+  // start het laden (één keer) en wacht tot de foto er is
+  function loadImage(img) {
+    img.loaded ??= new Promise((resolve, reject) => {
+      img.addEventListener("load", resolve, { once: true });
+      img.addEventListener("error", reject, { once: true });
+      img.src = img.dataset.src;
+    });
+    return img.loaded;
+  }
+
+  // zet de omschrijving over de foto en geeft hem terug; lukt dat niet, dan blijft het bij de foto
+  async function addCaption(figure, { link, token }, foto) {
+    try {
+      const params = new URLSearchParams({
+        action: "foto_album_omschrijving",
+        link,
+        token,
+        foto,
+      });
+      const response = await fetch(`${window.fotoAlbumConfig.ajaxUrl}?${params}`);
+      const { success, data } = await response.json();
+      if (!success || !data) return;
+      const caption = document.createElement("figcaption");
+      caption.textContent = data;
+      figure.append(caption);
+      return data;
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  // onShow(figure, index): wordt één keer per foto aangeroepen, als die aan de beurt is,
+  // en geeft de omschrijving terug (of een promise daarvan)
+  function startSlideshow(el, urls, onShow) {
+    const figures = urls.map((url, i) => createFigure(url, i, urls.length));
+    const captions = []; // per foto die aan de beurt is geweest: promise van de omschrijving
+    const status = el.querySelector(".foto-album__status");
+    // Bezoekers kunnen in hun systeem instellen dat ze minder beweging willen, bv. omdat ze
+    // er misselijk van worden. Dan begint de slideshow op pauze.
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let target = 0; // de foto die getoond wordt of nu laadt
+    let loading = false;
+    let timer;
+
+    // redenen om niet automatisch door te gaan
+    const paused = {
+      user: reducedMotion.matches, // de pauzeknop
+      hover: false,
+      focus: false,
+      offscreen: true,
+    };
+
+    function schedule() {
+      clearTimeout(timer);
+      if (
+        figures.length > 1 &&
+        !loading &&
+        !document.hidden &&
+        !Object.values(paused).includes(true)
+      ) {
+        timer = setTimeout(() => show(target + 1, 1), DISPLAY_TIME);
+      }
+    }
+
+    // stilgezet door de bezoeker: met de knop, de muis of het toetsenbord
+    const isStopped = () => paused.user || paused.hover || paused.focus;
+
+    function setPaused(changes) {
+      Object.assign(paused, changes);
+      // de knop toont wat een klik doet
+      pauseButton.setAttribute("aria-label", isStopped() ? "Afspelen" : "Pauzeren");
+      pauseButton.classList.toggle("foto-album__pauze--aan", isStopped());
+      schedule();
+    }
+
+    // afspelen begint meteen, ook al staat de muis of de focus nog op de knop
+    const pauseButton = createButton("foto-album__pauze", "", "", () =>
+      setPaused(
+        isStopped()
+          ? { user: false, hover: false, focus: false }
+          : { user: true }
+      )
+    );
+
+    // voor schermlezers: welke foto er nu staat
+    async function announce(current) {
+      const caption = await captions[current];
+      if (target !== current) return;
+      const position = `Foto ${current + 1} van ${figures.length}`;
+      status.textContent = caption ? `${position}: ${caption}` : position;
+    }
+
+    // step: richting om verder te zoeken als een foto niet laadt
+    // manual: de bezoeker bladert zelf; alleen dan krijgt een schermlezer het te horen
+    async function show(index, step, manual = false, attempts = figures.length) {
+      clearTimeout(timer);
+      const current = (index + figures.length) % figures.length;
+      target = current;
+      loading = true;
+      captions[current] ??= Promise.resolve(onShow(figures[current], current));
+      let ok = true;
+      try {
+        await loadImage(figures[current].firstChild);
+      } catch {
+        ok = false;
+      }
+      if (target !== current) return; // intussen is er een andere foto gekozen
+      if (!ok && attempts > 1) return show(current + step, step, manual, attempts - 1);
+
+      loading = false;
+      if (!ok) return; // geen enkele foto laadt
+      figures.forEach((figure, i) => {
+        figure.classList.toggle("foto-album__actief", i === current);
+        figure.setAttribute("aria-hidden", String(i !== current));
+      });
+      if (manual) announce(current);
+      else status.textContent = "";
+      schedule();
+    }
+
+    const previous = () => show(target - 1, -1, true);
+    const next = () => show(target + 1, 1, true);
+
+    el.querySelector(".foto-album__spinner").remove();
+    el.prepend(...figures);
+
+    if (figures.length > 1) {
+      el.append(
+        pauseButton,
+        createButton("foto-album__vorige", "Vorige foto", "«", previous),
+        createButton("foto-album__volgende", "Volgende foto", "»", next)
+      );
+      el.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        e.key === "ArrowLeft" ? previous() : next();
+      });
+
+      // alleen de muis: na een tik op een touchscreen moet hij doorlopen
+      el.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") setPaused({ hover: true });
+      });
+      el.addEventListener("pointerleave", () => setPaused({ hover: false }));
+      el.addEventListener("focusin", (e) =>
+        setPaused({ focus: e.target.matches(":focus-visible") })
+      );
+      el.addEventListener("focusout", () => setPaused({ focus: false }));
+      document.addEventListener("visibilitychange", schedule);
+      reducedMotion.addEventListener("change", () => setPaused({ user: reducedMotion.matches }));
+
+      new IntersectionObserver((entries) =>
+        setPaused({ offscreen: !entries.at(-1).isIntersecting })
+      ).observe(el);
+    }
+
+    setPaused({});
+    show(0, 1);
+  }
+
+  // een melding in plaats van foto's, zichtbaar en voor schermlezers
+  function showMessage(el, text) {
+    el.querySelector(".foto-album__spinner")?.remove();
+    const status = el.querySelector(".foto-album__status");
+    status.classList.add("foto-album__status--zichtbaar");
+    status.textContent = text;
+  }
+
+  async function loadAlbum(el) {
+    el.querySelector(".foto-album__status").textContent = "Foto's laden";
+    try {
+      const width = Math.floor(Math.min(MAX_WIDTH, el.clientWidth));
+      const height = Math.floor((width * 2) / 3);
+      const album = await fetchAlbum(el.dataset);
+      const { photos, title } = album;
+      if (title) el.setAttribute("aria-label", `Fotoalbum ${title}`);
+      if (photos.length) {
+        startSlideshow(
+          el,
+          photos.map(({ url }) => `${url}=w${width}-h${height}`),
+          (figure, i) => {
+            if ("omschrijving" in el.dataset && photos[i].id) {
+              return addCaption(figure, album, photos[i].id);
+            }
+          }
+        );
+      } else {
+        showMessage(el, "Er zijn geen foto's gevonden");
+      }
+    } catch (e) {
+      console.error(e);
+      showMessage(el, "Er is een fout opgetreden bij het laden van de foto's");
+    }
+  }
+
+  function init() {
+    // een album pas ophalen als het bijna in beeld is
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting) continue;
+          observer.unobserve(target);
+          loadAlbum(target);
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    document
+      .querySelectorAll(".foto-album[data-link]")
+      .forEach((el) => observer.observe(el));
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

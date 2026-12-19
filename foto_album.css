@@ -1,155 +1,133 @@
-.bss-slides {
+.foto-album {
   position: relative;
-  display: block;
-  line-height: 0; /*removes the gap if you put a border on the slideshow div*/
+  max-width: 800px; /* gelijk aan MAX_WIDTH in slideshow.js */
+  aspect-ratio: 3 / 2;
   margin: auto;
+  line-height: 0;
 }
-figcaption {
-  line-height: 1.5; /* restores line-height to the child element*/
-}
-.bss-slides:focus {
-  outline: 0;
-}
-.bss-slides figure {
+
+/* alleen voor schermlezers, behalve als er een melding in staat */
+.foto-album .foto-album__status {
   position: absolute;
-  top: 0;
-  width: 100%;
-
-  height: 100%;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  line-height: 1.5;
+  white-space: nowrap;
 }
-.bss-slides figure:first-child {
-  position: relative;
-}
-.bss-slides figure img {
-  opacity: 0;
-  -webkit-transition: opacity 1.2s;
-  transition: opacity 1.2s;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-
-  max-height: 100%;
-  position: relative;
-  display: block;
-  margin: auto;
+.foto-album .foto-album__status--zichtbaar {
+  position: static;
   width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
 }
-.bss-slides .bss-show {
+
+.foto-album figure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+.foto-album figure img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+.foto-album .foto-album__actief {
   z-index: 2;
 }
-.bss-slides .bss-show img {
+.foto-album .foto-album__actief img {
   opacity: 1;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-  position: relative;
 }
 
-.bss-slides figcaption {
+.foto-album figcaption {
   position: absolute;
+  right: 0;
+  bottom: 0.75em;
+  left: 0;
+  margin: 0;
+  padding: 0.25em 0.5em;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
   font-family: sans-serif;
   font-size: larger;
-  bottom: 0.75em;
-  right: calc.0.35em;
-  padding: 0.25em;
-  color: #fff;
-  background: #000;
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: 2px;
-  opacity: 0;
-  left: 0;
-  right: 0;
+  font-style: normal;
+  line-height: 1.5;
   text-align: center;
-  -webkit-transition: opacity 1.2s;
+  opacity: 0;
   transition: opacity 1.2s;
 }
-.bss-slides .bss-show figcaption {
-  z-index: 3;
+.foto-album .foto-album__actief figcaption {
   opacity: 1;
 }
-.bss-slides figcaption a {
-  color: #fff;
-}
-.bss-next,
-.bss-prev {
-  color: #fff;
+
+/* alles expliciet, zodat de knopstijl van het thema er niet doorheen komt */
+.foto-album button {
   position: absolute;
-  background: #000;
-  background: rgba(0, 0, 0, 0.6);
-  top: 50%;
   z-index: 4;
-  font-size: 2em;
-  margin-top: -1.2em;
-  opacity: 0.3;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: none;
+  font: 32px/1 sans-serif;
+  cursor: pointer;
   user-select: none;
 }
-.bss-next:hover,
-.bss-prev:hover {
-  cursor: pointer;
-  opacity: 1;
+.foto-album button:hover,
+.foto-album button:focus-visible {
+  background: #000;
 }
-.bss-next {
-  right: -1px;
-  padding: 10px 5px 15px 10px;
-  border-top-left-radius: 3px;
-  border-bottom-left-radius: 3px;
+.foto-album button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
 }
-.bss-prev {
+.foto-album .foto-album__vorige,
+.foto-album .foto-album__volgende {
+  top: calc(50% - 22px);
+}
+.foto-album .foto-album__vorige {
   left: 0;
-  padding: 10px 10px 15px 5px;
-  border-top-right-radius: 3px;
-  border-bottom-right-radius: 3px;
+  border-radius: 0 3px 3px 0;
 }
-.bss-fullscreen {
-  display: block;
-  width: 32px;
-  height: 32px;
-  background: rgba(0, 0, 0, 0.4) url(img/arrows-alt_ffffff_64.png);
-  -webkit-background-size: contain;
-  background-size: contain;
-  position: absolute;
-  top: 5px;
-  left: 5px;
-  cursor: pointer;
-  opacity: 0.3;
+.foto-album .foto-album__volgende {
+  right: 0;
+  border-radius: 3px 0 0 3px;
 }
-.bss-fullscreen:hover {
-  opacity: 0.8;
+.foto-album .foto-album__pauze {
+  top: 0;
+  right: 0;
+  border-radius: 0 0 0 3px;
 }
-:-webkit-full-screen .bss-fullscreen {
-  background: rgba(0, 0, 0, 0.4) url(img/compress_ffffff_64.png);
-  -webkit-background-size: contain;
-  background-size: contain;
+/* pauze: twee streepjes; op pauze: een driehoek om af te spelen */
+.foto-album .foto-album__pauze::before {
+  content: "";
+  box-sizing: border-box;
+  width: 14px;
+  height: 16px;
+  border: solid currentColor;
+  border-width: 0 5px;
 }
-:-moz-full-screen .bss-fullscreen {
-  background: rgba(0, 0, 0, 0.4) url(img/compress_ffffff_64.png);
-  background-size: contain;
+.foto-album .foto-album__pauze--aan::before {
+  border-width: 8px 0 8px 14px;
+  border-color: transparent currentColor;
 }
-:-ms-fullscreen .bss-fullscreen {
-  background: rgba(0, 0, 0, 0.4) url(img/compress_ffffff_64.png);
-  background-size: contain;
-}
-:full-screen .bss-fullscreen {
-  background: rgba(0, 0, 0, 0.4) url(img/compress_ffffff_64.png);
-  -webkit-background-size: contain;
-  background-size: contain;
-}
-:-webkit-full-screen .bss-fullscreen {
-  background: rgba(0, 0, 0, 0.4) url(img/compress_ffffff_64.png);
-  -webkit-background-size: contain;
-  background-size: contain;
-}
-:-moz-full-screen .bss-fullscreen {
-  background: rgba(0, 0, 0, 0.4) url(img/compress_ffffff_64.png);
-  background-size: contain;
-}
-:-ms-fullscreen .bss-fullscreen {
-  background: rgba(0, 0, 0, 0.4) url(img/compress_ffffff_64.png);
-  background-size: contain;
-}
-:fullscreen .bss-fullscreen {
-  background: rgba(0, 0, 0, 0.4) url(img/compress_ffffff_64.png);
-  -webkit-background-size: contain;
-  background-size: contain;
+@media (prefers-reduced-motion: reduce) {
+  .foto-album figure img,
+  .foto-album figcaption {
+    transition: none;
+  }
 }

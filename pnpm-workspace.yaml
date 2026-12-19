@@ -1,0 +1,3 @@
+allowBuilds:
+  # meegeleverde binaries; geen buildscript nodig
+  fs-ext-extra-prebuilt: false
