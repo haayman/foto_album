@@ -6,10 +6,14 @@ onmessage = async ({ data: link }) => {
         `/wp-admin/admin-ajax.php?action=foto_album&link=${encodeURIComponent(
           link
         )}`
-      ).then((res) => res.text());
+      );
+      // een geweigerde link wordt niet alsnog geldig, dus niet opnieuw proberen
+      if (response.status === 400) break;
+      if (!response.ok) throw new Error(`status ${response.status}`);
+      const contents = await response.text();
       const regex = new RegExp('"(?<url>http[^"]+)",[0-9^,]+,[0-9^,]+', "gi");
       const urls = [];
-      for (const match of response.matchAll(regex)) {
+      for (const match of contents.matchAll(regex)) {
         urls.push(match.groups.url);
       }
       if(!urls.length) throw new Error("No urls found");

@@ -1,7 +1,7 @@
 <?php
 add_action('wp_enqueue_scripts', function () {
-    wp_enqueue_style('foto_album', plugin_dir_url(__FILE__)  . 'foto_album.css');
-    wp_enqueue_script('foto_album', plugin_dir_url(__FILE__)  . 'slideshow.js', ['jquery']);
+    wp_enqueue_style('foto_album', plugin_dir_url(__FILE__)  . 'foto_album.css', [], FOTO_ALBUM_VERSION);
+    wp_enqueue_script('foto_album', plugin_dir_url(__FILE__)  . 'slideshow.js', ['jquery'], FOTO_ALBUM_VERSION);
 });
 
 
@@ -28,7 +28,7 @@ function displayAlbum($album) {
 </div>
 <script>
 jQuery(document).ready(function($) {
-  loadAlbum($, <?php echo "'{$album}', 'foto_album_{$albumId}'" ?>);
+  loadAlbum($, <?php echo wp_json_encode((string) $album, JSON_HEX_TAG | JSON_HEX_AMP) . ", 'foto_album_{$albumId}'" ?>);
 });
 </script>
 <?php
@@ -38,32 +38,43 @@ jQuery(document).ready(function($) {
     return $html;
 }
 
-function get_remote_contents($url) {
-    $response = wp_remote_get($url);
-    if (!is_wp_error($response)) {
-        return wp_remote_retrieve_body($response);
-    }
-    return NULL;
+// alleen links naar gedeelde Google Photos albums zijn toegestaan
+function foto_album_is_allowed_link($link) {
+    $parts = wp_parse_url($link);
+
+    return is_array($parts)
+        && strtolower($parts['scheme'] ?? '') === 'https'
+        && in_array(strtolower($parts['host'] ?? ''), ['photos.app.goo.gl', 'photos.google.com'], true)
+        && !isset($parts['port'])
+        && !isset($parts['user']);
 }
 
+// Geeft de html van een gedeeld album door. Het parsen gebeurt bewust in de browser
+// (parseAlbum.js): op de server raakte die overbelast bij veel albums tegelijk.
+// Dit endpoint is openbaar, dus: alleen Google Photos, en als platte tekst zodat de
+// browser de pagina nooit als html op ons domein uitvoert.
+function foto_album_ajax() {
+    $link = isset($_GET['link']) && is_string($_GET['link']) ? wp_unslash($_GET['link']) : '';
 
-// function parse_photos($contents) {
-//     $m = NULL;
-//     preg_match_all('~\"(http[^"]+)"\,[0-9^,]+\,[0-9^,]+~i', $contents, $m);
-//     return array_unique($m[1]);
-// }
-
-
-$ajax = function () {
-    try {
-        if ($contents = get_remote_contents($_GET['link'])) {
-            echo $contents;
-        }
-    } catch (Exception $e) {
-        header('', true, 500);
-        wp_send_json_error($e->getMessage());
+    if (!foto_album_is_allowed_link($link)) {
+        wp_send_json_error('Ongeldige link', 400);
     }
-};
 
-add_action('wp_ajax_foto_album', $ajax);
-add_action('wp_ajax_nopriv_foto_album', $ajax);
+    $response = wp_safe_remote_get($link);
+    if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
+        wp_send_json_error('Album kon niet worden opgehaald', 502);
+    }
+
+    // ook na redirects moeten we nog bij Google Photos zijn
+    if (!foto_album_is_allowed_link($response['http_response']->get_response_object()->url)) {
+        wp_send_json_error('Album kon niet worden opgehaald', 502);
+    }
+
+    header('Content-Type: text/plain; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
+    echo wp_remote_retrieve_body($response);
+    wp_die();
+}
+
+add_action('wp_ajax_foto_album', 'foto_album_ajax');
+add_action('wp_ajax_nopriv_foto_album', 'foto_album_ajax');
