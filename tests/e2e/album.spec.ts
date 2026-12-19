@@ -207,6 +207,24 @@ test.describe("slideshow", () => {
 });
 
 test.describe("toegankelijkheid", () => {
+  const button = (page: Page, name: string) => album(page).getByRole("button", { name });
+  const status = (page: Page) => album(page).getByRole("status");
+
+  test("een schermlezer hoort de foto bij zelf bladeren, niet bij automatisch doorlopen", async ({ page }) => {
+    await open(page, "omschrijving");
+    await expectPhoto(album(page), 1);
+    await expect(status(page)).toHaveText("");
+    await button(page, "Vorige foto").click();
+    await button(page, "Vorige foto").click();
+    await expect(status(page)).toHaveText("Foto 4 van 5: Tekst 4");
+    await button(page, "Vorige foto").click();
+    await expect(status(page)).toHaveText("Foto 3 van 5"); // geen omschrijving
+    await page.mouse.move(0, 0);
+    await page.clock.runFor(2600);
+    await expectPhoto(album(page), 4);
+    await expect(status(page)).toHaveText("");
+  });
+
   test("een album heet naar de titel bij Google", async ({ page }) => {
     await open(page, "albums");
     await expect(page.getByRole("group", { name: "Fotoalbum Album a", exact: true })).toBeVisible();

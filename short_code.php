@@ -27,7 +27,8 @@ function foto_album_shortcode($atts) {
         . ' data-link="' . esc_attr($link) . '"'
         . ' data-token="' . esc_attr(foto_album_token($link)) . '"'
         . (in_array('omschrijving', $atts, true) ? ' data-omschrijving' : '') . '>'
-        . '<i class="fas fa-spinner fa-spin" style="font-size: 4em; margin:1em;"></i>'
+        . '<i class="foto-album__spinner fas fa-spinner fa-spin" style="font-size: 4em; margin:1em;" aria-hidden="true"></i>'
+        . '<p class="foto-album__status" role="status"></p>' // schermlezers lezen voor wat slideshow.js hierin zet
         . '</div>';
 }
 

@@ -52,7 +52,7 @@
     return img.loaded;
   }
 
-  // zet de omschrijving over de foto; lukt dat niet, dan blijft het bij de foto
+  // zet de omschrijving over de foto en geeft hem terug; lukt dat niet, dan blijft het bij de foto
   async function addCaption(figure, { link, token }, foto) {
     try {
       const params = new URLSearchParams({
@@ -67,15 +67,18 @@
       const caption = document.createElement("figcaption");
       caption.textContent = data;
       figure.append(caption);
+      return data;
     } catch (e) {
       console.error(e);
     }
   }
 
-  // onShow(index): wordt één keer per foto aangeroepen, als die aan de beurt is
+  // onShow(figure, index): wordt één keer per foto aangeroepen, als die aan de beurt is,
+  // en geeft de omschrijving terug (of een promise daarvan)
   function startSlideshow(el, urls, onShow) {
     const figures = urls.map((url, i) => createFigure(url, i, urls.length));
-    const seen = new Set();
+    const captions = []; // per foto die aan de beurt is geweest: promise van de omschrijving
+    const status = el.querySelector(".foto-album__status");
     // Bezoekers kunnen in hun systeem instellen dat ze minder beweging willen, bv. omdat ze
     // er misselijk van worden. Dan loopt de slideshow niet vanzelf; de knoppen werken wel.
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -104,16 +107,22 @@
       schedule();
     }
 
+    // voor schermlezers: welke foto er nu staat
+    async function announce(current) {
+      const caption = await captions[current];
+      if (target !== current) return;
+      const position = `Foto ${current + 1} van ${figures.length}`;
+      status.textContent = caption ? `${position}: ${caption}` : position;
+    }
+
     // step: richting om verder te zoeken als een foto niet laadt
-    async function show(index, step, attempts = figures.length) {
+    // manual: de bezoeker bladert zelf; alleen dan krijgt een schermlezer het te horen
+    async function show(index, step, manual = false, attempts = figures.length) {
       clearTimeout(timer);
       const current = (index + figures.length) % figures.length;
       target = current;
       loading = true;
-      if (!seen.has(current)) {
-        seen.add(current);
-        onShow(figures[current], current);
-      }
+      captions[current] ??= Promise.resolve(onShow(figures[current], current));
       let ok = true;
       try {
         await loadImage(figures[current].firstChild);
@@ -121,7 +130,7 @@
         ok = false;
       }
       if (target !== current) return; // intussen is er een andere foto gekozen
-      if (!ok && attempts > 1) return show(current + step, step, attempts - 1);
+      if (!ok && attempts > 1) return show(current + step, step, manual, attempts - 1);
 
       loading = false;
       if (!ok) return; // geen enkele foto laadt
@@ -129,13 +138,16 @@
         figure.classList.toggle("foto-album__actief", i === current);
         figure.setAttribute("aria-hidden", String(i !== current));
       });
+      if (manual) announce(current);
+      else status.textContent = "";
       schedule();
     }
 
-    const previous = () => show(target - 1, -1);
-    const next = () => show(target + 1, 1);
+    const previous = () => show(target - 1, -1, true);
+    const next = () => show(target + 1, 1, true);
 
-    el.replaceChildren(...figures);
+    el.querySelector(".foto-album__spinner").remove();
+    el.prepend(...figures);
 
     if (figures.length > 1) {
       el.append(
@@ -168,14 +180,16 @@
     show(0, 1);
   }
 
+  // een melding in plaats van foto's, zichtbaar en voor schermlezers
   function showMessage(el, text) {
-    const p = document.createElement("p");
-    p.className = "foto-album__melding";
-    p.textContent = text;
-    el.replaceChildren(p);
+    el.querySelector(".foto-album__spinner")?.remove();
+    const status = el.querySelector(".foto-album__status");
+    status.classList.add("foto-album__status--zichtbaar");
+    status.textContent = text;
   }
 
   async function loadAlbum(el) {
+    el.querySelector(".foto-album__status").textContent = "Foto's laden";
     try {
       const width = Math.floor(Math.min(MAX_WIDTH, el.clientWidth));
       const height = Math.floor((width * 2) / 3);
@@ -188,7 +202,7 @@
           photos.map(({ url }) => `${url}=w${width}-h${height}`),
           (figure, i) => {
             if ("omschrijving" in el.dataset && photos[i].id) {
-              addCaption(figure, album, photos[i].id);
+              return addCaption(figure, album, photos[i].id);
             }
           }
         );

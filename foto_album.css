@@ -5,8 +5,24 @@
   margin: auto;
   line-height: 0;
 }
-.foto-album .foto-album__melding {
+
+/* alleen voor schermlezers, behalve als er een melding in staat */
+.foto-album .foto-album__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
   line-height: 1.5;
+  white-space: nowrap;
+}
+.foto-album .foto-album__status--zichtbaar {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
 }
 
 .foto-album figure {
