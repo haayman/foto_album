@@ -1,0 +1,27 @@
+# Een nieuwe versie: verhoog de versie in foto_album.php, commit en push, en push een tag
+# met dat nummer (git tag v1.2 && git push origin v1.2). Deze workflow maakt
+# dan een GitHub-release met foto_album-<versie>.zip om in WordPress te uploaden.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # voor de release
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Zip maken
+        run: scripts/plugin-zip.sh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+
+      - name: Release met de zip
+        run: gh release create "$GITHUB_REF_NAME" dist/foto_album-*.zip --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

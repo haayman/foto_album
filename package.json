@@ -1,0 +1,9 @@
+{
+  "name": "foto-album-wordpress",
+  "private": true,
+  "description": "WordPress-plugin met een carousel voor Google Photos-albums",
+  "scripts": {
+    "plugin-zip": "scripts/plugin-zip.sh"
+  },
+  "packageManager": "pnpm@12.26.0"
+}

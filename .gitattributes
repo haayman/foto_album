@@ -1,0 +1,8 @@
+# Wat er in de zip voor WordPress komt (pnpm plugin-zip, via git archive): alleen de
+# plugin zelf, geen tooling. Nieuw bestand voor de plugin in de hoofdmap? Zet het
+# er hier bij als het geen .php, .js of .css is.
+/* export-ignore
+/*.php -export-ignore
+/*.js -export-ignore
+/*.css -export-ignore
+/img -export-ignore
