@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 /**
  * De albums in een echte browser, op de pagina's van global-setup.ts. De
@@ -273,6 +274,17 @@ test.describe("toegankelijkheid", () => {
       expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
     }
   });
+
+  for (const slug of ["omschrijving", "leeg"]) {
+    test(`axe vindt geen problemen (${slug})`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" }); // zonder overgang, dus meteen de eindkleuren
+      await open(page, slug);
+      if (slug === "leeg") await expect(status(page)).toHaveText("Er zijn geen foto's gevonden", { timeout: 15_000 });
+      else await expect(album(page).locator("figcaption")).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).include(".foto-album").analyze();
+      expect(violations).toEqual([]);
+    });
+  }
 });
 
 test.describe("omschrijvingen", () => {
