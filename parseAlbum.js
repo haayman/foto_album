@@ -1,28 +1,38 @@
-onmessage = async ({ data: link }) => {
+// Haalt een gedeeld album op en zoekt de foto's erin. Antwoord:
+// { photos: [{ url, id }], link, token }; link en token zijn voor de omschrijvingen.
+onmessage = async ({ data: { link, token, ajaxUrl } }) => {
   let retries = 5;
   while (retries--) {
     try {
-      const response = await fetch(
-        `/wp-admin/admin-ajax.php?action=foto_album&link=${encodeURIComponent(
-          link
-        )}`
-      );
+      const params = new URLSearchParams({ action: "foto_album", link, token });
+      const response = await fetch(`${ajaxUrl}?${params}`);
       // een geweigerde link wordt niet alsnog geldig, dus niet opnieuw proberen
       if (response.status === 400) break;
       if (!response.ok) throw new Error(`status ${response.status}`);
       const contents = await response.text();
-      const regex = new RegExp('"(?<url>http[^"]+)",[0-9^,]+,[0-9^,]+', "gi");
-      const urls = [];
-      for (const match of contents.matchAll(regex)) {
-        urls.push(match.groups.url);
+
+      const urls = new Set(); // de omslagfoto staat er twee keer in
+      for (const match of contents.matchAll(/"(http[^"]+)",[0-9^,]+,[0-9^,]+/gi)) {
+        urls.add(match[1]);
       }
-      if(!urls.length) throw new Error("No urls found");
-      postMessage(urls);
+      if (!urls.size) throw new Error("No urls found");
+
+      // per foto staat er: ["<id>",["<url>",breedte,hoogte,...
+      const ids = new Map();
+      for (const match of contents.matchAll(/\["([\w-]+)",\["(http[^"]+)",\d+,\d+/g)) {
+        ids.set(match[2], match[1]);
+      }
+
+      postMessage({
+        photos: [...urls].map((url) => ({ url, id: ids.get(url) })),
+        link: response.headers.get("X-Album-Link"),
+        token: response.headers.get("X-Album-Token"),
+      });
       return;
     } catch (e) {
       console.log(`retrying ${link}...(${retries} retries left)`);
       await new Promise((r) => setTimeout(r, 500));
     }
   }
-  postMessage([]);
+  postMessage({ photos: [] });
 };
